@@ -1,0 +1,14 @@
+All audio is CC0 1.0 (public domain): https://creativecommons.org/publicdomain/zero/1.0/
+
+Music
+  music1.mp3  "Funked Up" by Joth                    https://opengameart.org/content/funked-up
+  music2.mp3  "Sunflower Valley" by isaiah658        https://opengameart.org/content/sunflower-valley
+  music3.mp3  "Midnight Cruiser" by Zane Little Music https://opengameart.org/content/midnight-cruiser
+  music4.mp3  "Funky House" by Of Far Different Nature https://opengameart.org/content/funky-house
+
+Effects
+  hit, pop, tick, gift, lose   Interface Sounds by Kenney      https://opengameart.org/content/interface-sounds
+  win, riot                    85 Short Music Jingles by Kenney https://opengameart.org/content/85-short-music-jingles
+  boom, boss                   Sci-Fi Sounds by Kenney         https://opengameart.org/content/sci-fi-sounds
+  coin                         50 RPG Sound Effects by Kenney  https://opengameart.org/content/50-rpg-sound-effects
+  pan                          100 CC0 SFX by rubberduck       https://opengameart.org/content/100-cc0-sfx
