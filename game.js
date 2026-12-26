@@ -144,9 +144,9 @@ function resize() {
     for (const b of G.balls) if (b.y > G.pan.y - 8) b.y = G.pan.y - 9;
   paintBg();
 }
-// the bottom bar of the screen frame: on the screen edge on phones, a little above it beside scenery, and behind the seats in Cinema
-const footOf = (th, ox, oy, sc, H) =>
-  ox <= 60 ? H + Math.max(0, oy) / sc - 5 : th.scene ? H - 20 : H + 100;
+// the bottom bar of the screen frame: on the screen edge on phones, a little above it where scenery shows beside the screen
+const footOf = (ox, oy, sc, H) =>
+  ox <= 60 ? H + Math.max(0, oy) / sc - 5 : H - 20;
 const paintBg = () => {
   bgC = scenery(theme(), world, vw, vh, dpr);
 };
@@ -164,21 +164,8 @@ function scenery(th, world, vw, vh, dpr) {
   b.scale(dpr, dpr);
   b.fillStyle = w.bg[1];
   b.fillRect(0, 0, vw, vh);
-  const foot = footOf(th, ox, oy, sc, H);
+  const foot = footOf(ox, oy, sc, H);
   const lid = ox > 170 ? 66 : 0; // with the score beside the screen, scenery carries on above the frame
-  const seats = (r, a, z) => {
-    for (let i = a; i < z; i++) {
-      const x = ((i + (r % 2) / 2) * AW) / 7 - 33, // a front seat covers each foot of the frame
-        y = H - 104 + r * 34;
-      rr(b, "rgba(0,0,0,.35)", x - 3, y - 4, 72, 120, 22);
-      const q = b.createLinearGradient(0, y, 0, y + 60);
-      q.addColorStop(0, w.bg[0]);
-      q.addColorStop(1, w.bg[1]);
-      rr(b, q, x, y, 66, 120, 20);
-      rr(b, "rgba(255,255,255,.13)", x + 10, y + 5, 46, 5, 3);
-      rr(b, `rgba(16,0,8,${0.42 - r * 0.1})`, x, y, 66, 120, 20);
-    }
-  };
   // curtains, or the theme's own scene
   if (th.scene) {
     b.save();
@@ -216,7 +203,18 @@ function scenery(th, world, vw, vh, dpr) {
       b.translate(ox, oy);
       b.scale(sc, sc);
       const e = Math.ceil(ox / sc / 77) + 1;
-      for (let r = 0; r < 3; r++) seats(r, -e, 7 + e);
+      for (let r = 0; r < 3; r++)
+        for (let i = -e; i < 7 + e; i++) {
+          const x = ((i + (r % 2) / 2) * AW) / 7 - 33,
+            y = H - 104 + r * 34;
+          rr(b, "rgba(0,0,0,.35)", x - 3, y - 4, 72, 120, 22);
+          const q = b.createLinearGradient(0, y, 0, y + 60);
+          q.addColorStop(0, w.bg[0]);
+          q.addColorStop(1, w.bg[1]);
+          rr(b, q, x, y, 66, 120, 20);
+          rr(b, "rgba(255,255,255,.13)", x + 10, y + 5, 46, 5, 3);
+          rr(b, `rgba(16,0,8,${0.42 - r * 0.1})`, x, y, 66, 120, 20);
+        }
       b.restore();
     }
     b.save();
@@ -287,7 +285,6 @@ function scenery(th, world, vw, vh, dpr) {
   b.strokeStyle = "rgba(255,255,255,.45)";
   b.lineWidth = 2;
   b.strokeRect(3, 69, AW - 6, foot - 67);
-  if (ox > 60 && !th.scene) seats(2, -1, 8); // the front row stands before the screen, so its frame does not just stop
   if (ox > 170 && !th.scene) {
     // one unbroken valance across the whole stage, sized to the space above the screen
     const l = -ox / sc,
@@ -1171,7 +1168,7 @@ function draw() {
   }
   g.save();
   g.beginPath();
-  g.rect(10, 76, AW - 20, footOf(th, ox, oy, sc, H) - 80);
+  g.rect(10, 76, AW - 20, footOf(ox, oy, sc, H) - 80);
   g.clip();
   g.translate(rnd(k, -k), rnd(k, -k)); // only the picture shakes, never the frame around it
   if (S.opt.shake)
