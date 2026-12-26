@@ -212,32 +212,46 @@
       #pause {
         position: absolute;
         right: 8px;
-        top: 6px;
-        width: 44px;
-        height: 44px;
+        top: min(6px, calc(var(--u, 1px) * 7));
+        width: min(44px, calc(var(--u, 1px) * 55));
+        height: min(44px, calc(var(--u, 1px) * 55));
+        min-height: 0;
         border-radius: 14px;
         padding: 0;
         background: linear-gradient(#fffaf0, #f7dfae);
         color: var(--red);
-        box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+        box-shadow: 0 min(4px, calc(var(--u, 1px) * 4)) 0 rgba(0, 0, 0, 0.35);
         display: grid;
         place-items: center;
       }
+      /* the button may shrink above a small screen, the area a finger can hit does not */
+      #pause::after {
+        content: "";
+        position: absolute;
+        inset: -6px;
+      }
+      /* everything up here scales with the screen, so it stays above the frame */
       #info {
         position: absolute;
         left: 12px;
-        right: 62px;
-        top: 6px;
+        right: min(62px, calc(var(--u, 1px) * 55 + 18px));
+        top: min(6px, calc(var(--u, 1px) * 7));
         display: grid;
-        gap: 4px;
+        gap: min(4px, calc(var(--u, 1px) * 5));
       }
       #row1 {
         display: flex;
-        gap: 4px 14px;
+        gap: 4px min(14px, calc(var(--u, 1px) * 16));
         align-items: center;
         justify-content: space-between;
         font:
-          400 clamp(17px, calc(var(--u, 1px) * 21), 26px)/1.1 Lilita,
+          400
+            clamp(
+              13px,
+              max(min(17px, calc(var(--u, 1px) * 23)), calc(var(--u, 1px) * 21)),
+              26px
+            ) / 1.1
+            Lilita,
           "Arial Black",
           sans-serif;
         white-space: nowrap;
@@ -248,10 +262,14 @@
         align-items: center;
       }
       #hLives {
-        gap: 3px !important;
+        gap: min(3px, calc(var(--u, 1px) * 4)) !important;
+      }
+      #hud:not(.wide) #hLives svg {
+        width: auto;
+        height: min(18px, calc(var(--u, 1px) * 26));
       }
       #bar {
-        height: 13px;
+        height: min(13px, calc(var(--u, 1px) * 17));
         border-radius: 9px;
         background: rgba(0, 0, 0, 0.45);
         overflow: hidden;
@@ -287,13 +305,14 @@
       }
       #riot {
         position: absolute;
-        right: 4px;
-        bottom: 4px;
-        width: max(52px, calc(var(--u, 1px) * 84));
-        height: max(52px, calc(var(--u, 1px) * 84));
+        /* low enough to pass under the pan */
+        right: 3px;
+        bottom: 3px;
+        width: max(44px, calc(var(--u, 1px) * 78 - 4px));
+        height: max(44px, calc(var(--u, 1px) * 78 - 4px));
         border-radius: 50%;
         padding: 0;
-        font-size: clamp(15px, calc(var(--u, 1px) * 24), 25px);
+        font-size: clamp(13px, calc(var(--u, 1px) * 22), 25px);
         color: #fff;
         text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
         border: 4px solid #fff3d6;
@@ -301,6 +320,16 @@
           radial-gradient(circle, rgba(60, 8, 18, 0.92) 56%, transparent 57%),
           conic-gradient(#ff8a1f calc(var(--p, 0) * 1%), #7d3a2c 0);
         box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3);
+      }
+      #hud.beside #riot {
+        --s: min(84px, calc(var(--side) * 1px - 8px));
+        right: auto;
+        left: calc(100% + (var(--side) * 1px - var(--s)) / 2);
+        bottom: 14px;
+        width: var(--s);
+        height: var(--s);
+        min-height: 0;
+        font-size: calc(var(--s) * 0.29);
       }
       #riot.full {
         background: radial-gradient(circle at 40% 30%, #ff9a3d, #f0321a 65%);
@@ -996,7 +1025,7 @@
           zoom: 1.3;
         }
       }
-      @media (max-width: 600px) and (orientation: landscape) {
+      @media (max-width: 660px) and (orientation: landscape) {
         body:not(.roomy) .trio .btn svg {
           display: none;
         }
@@ -1067,6 +1096,26 @@
         .purse {
           right: auto;
           left: 0;
+        }
+      }
+      /* small, nearly square windows: the menu column is narrow, so labels go smaller and lose their icons */
+      @media (max-width: 520px) and (max-height: 560px) and (orientation: landscape) {
+        body:not(.roomy) #home .btn:not(.big) {
+          min-height: 44px;
+          padding: 6px 4px;
+          font-size: 17px;
+        }
+        body:not(.roomy) #home .btn:disabled {
+          font-size: 12px !important;
+        }
+        body:not(.roomy) #home .duo svg {
+          display: none;
+        }
+        body:not(.roomy) #home .trio {
+          gap: 6px;
+        }
+        body:not(.roomy) #home .trio .btn {
+          font-size: 13px;
         }
       }
       @media (max-height: 460px) {

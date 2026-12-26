@@ -135,6 +135,7 @@ function resize() {
   hud.style.setProperty("--u", sc + "px");
   hud.style.setProperty("--side", ox);
   hud.classList.toggle("wide", ox > 170);
+  hud.classList.toggle("beside", ox > 52 && ox <= 170); // just enough room beside the screen for the Riot button
   document.documentElement.style.setProperty("--ox", ox + "px");
   document.documentElement.style.setProperty("--top", 71 * sc + 8 + "px");
   document.body.classList.toggle("roomy", ox > 170);
@@ -389,6 +390,9 @@ const put = (i, col, hp = 1, t = 0) => {
   G.cells[i] = { col, hp, t };
 };
 
+// a gentler start: stage 1 gets two steps of help, stages 2 and 3 get one, everything else none
+const ease = (n, mode) =>
+  demo || mode !== "stage" || n > 3 ? 0 : n === 1 ? 2 : 1;
 function build(n, mode) {
   const wi = mode === "endless" ? (n - 1) % 4 : wOf(n);
   world = demo ? 0 : wi; // the menu always wears the theme's main colours
@@ -397,7 +401,8 @@ function build(n, mode) {
     Sound.world = world;
     Sound.mix();
   }
-  const up = demo ? DEF.up : S.up;
+  const up = demo ? DEF.up : S.up,
+    wide = 112 + up.pan * 11 + ease(n, mode) * 12;
   G = {
     n,
     mode,
@@ -416,8 +421,8 @@ function build(n, mode) {
     pan: {
       x: AW / 2,
       y: H - 112,
-      base: 112 + up.pan * 11,
-      w: 112 + up.pan * 11,
+      base: wide,
+      w: wide,
       vx: 0,
       sq: 0,
     },
@@ -544,7 +549,7 @@ function load() {
   G.soot = [];
   G.chain = 0;
   G.allX = 3;
-  const n = 1 + (demo ? 0 : S.up.start);
+  const n = 1 + (demo ? 0 : S.up.start) + ease(G.n, G.mode);
   for (let i = 0; i < n; i++)
     G.balls.push({
       x: G.pan.x,
@@ -575,7 +580,11 @@ function launch() {
   Sound.play("pan");
   G.tip = "";
 }
-const need = () => Math.max(1, 4 + (world > 1) - (demo ? 0 : S.up.heat) * 0.7);
+const need = () =>
+  Math.max(
+    1,
+    4 + (world > 1) - ease(G.n, G.mode) - (demo ? 0 : S.up.heat) * 0.7,
+  );
 const say = (x, y, t, c = "#fff", z = 26) => {
   if (z > 60) G.texts = G.texts.filter((q) => q.z <= 60);
   if (G.texts.length < 26) G.texts.push({ x, y, t, c, z, l: 1 });
@@ -1111,6 +1120,8 @@ function text(t, x, y, z, c, lw = z * 0.2) {
   g.fillText(t, x, y);
 }
 let clock = 0;
+// on upright phones the Riot button sits in the corner, so the five dots stop short of it
+const dots = () => (ox > 52 ? 0 : Math.min(0, 424 - G.pan.x));
 function draw() {
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.drawImage(bgC, 0, 0);
@@ -1333,7 +1344,13 @@ function draw() {
     G.riotT > 0 ? 2 : 0,
   );
   for (let i = 0; i < 5; i++)
-    circ(g, i < G.chain ? "#ffc930" : "rgba(0,0,0,.45)", (i - 2) * 13, 42, 4.5);
+    circ(
+      g,
+      i < G.chain ? "#ffc930" : "rgba(0,0,0,.45)",
+      (i - 2) * 13 + dots(),
+      42,
+      4.5,
+    );
   if (G.sooty > 0) {
     g.globalAlpha = 0.55;
     g.fillStyle = "#1d0b12";
@@ -1867,6 +1884,10 @@ function revive() {
   Platform.msg("level_resumed");
 }
 
+const adAgain = (b) => {
+  b.disabled = false;
+  b.textContent = "Try the ad again";
+};
 ui.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-a]");
   if (!b || b.disabled || Platform.busy) return;
@@ -1936,7 +1957,8 @@ ui.addEventListener("click", async (e) => {
     $(".in").scrollTop = y;
   } else if (a === "next") {
     const n = G.n;
-    if (!watched) await Platform.ad("interstitial", "stage_complete");
+    if (n >= 2 && !watched)
+      await Platform.ad("interstitial", "stage_complete");
     n === STAGES ? home() : start(n + 1);
   } else if (a === "double") {
     b.disabled = true;
@@ -1946,13 +1968,11 @@ ui.addEventListener("click", async (e) => {
       save();
       Sound.play("coin");
       winCard(true);
-    } else {
-      b.textContent = "No video right now";
-    }
+    } else adAgain(b);
   } else if (a === "revad") {
     b.disabled = true;
     if (await Platform.ad("rewarded", "revive")) revive();
-    else b.textContent = "No video right now";
+    else adAgain(b);
   } else if (a === "revcoin") {
     S.coins -= 60;
     save();
