@@ -933,8 +933,14 @@ function sim(dt) {
     const d = (keys.r ? 1 : 0) - (keys.l ? 1 : 0);
     p.vx += (d * 760 - p.vx) * Math.min(1, dt * 16);
     p.x += p.vx * dt;
-    if (G.n === 1 && G.mode === "stage" && G.stage === "aim")
-      if ((G.wait += dt) >= 3) launch();
+    if (
+      G.n === 1 &&
+      G.mode === "stage" &&
+      G.stage === "aim" &&
+      !document.getElementById("loading-overlay") && // the portal's cover still hides the game
+      (G.wait += dt) >= 3
+    )
+      launch();
   }
   p.x = clamp(p.x, p.w / 2 + 10, AW - p.w / 2 - 10);
   if (G.bar) {
