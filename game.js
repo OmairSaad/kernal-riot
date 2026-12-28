@@ -390,9 +390,13 @@ const put = (i, col, hp = 1, t = 0) => {
   G.cells[i] = { col, hp, t };
 };
 
-// a gentler start: stage 1 gets two steps of help, stages 2 and 3 get one, everything else none
-const ease = (n, mode) =>
-  demo || mode !== "stage" || n > 3 ? 0 : n === 1 ? 2 : 1;
+// a gentler start: stage 1 gets two steps of help, stages 2 and 3 get one; each loss in a row adds one more, three at most
+let help = { n: 0, steps: 0 }; // extra steps for stage n, kept in memory only
+const ease = (n, mode) => {
+  if (demo || mode !== "stage") return 0;
+  const early = n > 3 ? 0 : n === 1 ? 2 : 1;
+  return Math.min(3, early + (n === help.n ? help.steps : 0));
+};
 function build(n, mode) {
   const wi = mode === "endless" ? (n - 1) % 4 : wOf(n);
   world = demo ? 0 : wi; // the menu always wears the theme's main colours
@@ -402,10 +406,12 @@ function build(n, mode) {
     Sound.mix();
   }
   const up = demo ? DEF.up : S.up,
-    wide = 112 + up.pan * 11 + ease(n, mode) * 12;
+    eased = ease(n, mode),
+    wide = 112 + up.pan * 11 + eased * 12;
   G = {
     n,
     mode,
+    eased, // fixed for the whole try, so a loss only helps the next one
     cells: new Array(N * N).fill(null),
     left: 0,
     total: 0,
@@ -545,11 +551,12 @@ function endlessRow(r, seed) {
 function load() {
   // put fresh kernels on the pan
   G.stage = "aim";
+  G.wait = 0;
   G.fx = {};
   G.soot = [];
   G.chain = 0;
   G.allX = 3;
-  const n = 1 + (demo ? 0 : S.up.start) + ease(G.n, G.mode);
+  const n = 1 + (demo ? 0 : S.up.start) + G.eased;
   for (let i = 0; i < n; i++)
     G.balls.push({
       x: G.pan.x,
@@ -581,10 +588,7 @@ function launch() {
   G.tip = "";
 }
 const need = () =>
-  Math.max(
-    1,
-    4 + (world > 1) - ease(G.n, G.mode) - (demo ? 0 : S.up.heat) * 0.7,
-  );
+  Math.max(1, 4 + (world > 1) - G.eased - (demo ? 0 : S.up.heat) * 0.7);
 const say = (x, y, t, c = "#fff", z = 26) => {
   if (z > 60) G.texts = G.texts.filter((q) => q.z <= 60);
   if (G.texts.length < 26) G.texts.push({ x, y, t, c, z, l: 1 });
@@ -929,6 +933,8 @@ function sim(dt) {
     const d = (keys.r ? 1 : 0) - (keys.l ? 1 : 0);
     p.vx += (d * 760 - p.vx) * Math.min(1, dt * 16);
     p.x += p.vx * dt;
+    if (G.n === 1 && G.mode === "stage" && G.stage === "aim")
+      if ((G.wait += dt) >= 3) launch();
   }
   p.x = clamp(p.x, p.w / 2 + 10, AW - p.w / 2 - 10);
   if (G.bar) {
@@ -1585,6 +1591,7 @@ $("#pause").onclick = () => pause();
 const hush = () => Sound.duck(document.hidden || Platform.busy || halted); // one place decides, so an ad ending never unmutes a hidden tab
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
+    clearTimeout(nextT);
     pause();
     save();
   }
@@ -1593,7 +1600,10 @@ document.addEventListener("visibilitychange", () => {
 Platform.onAd = hush;
 Platform.onPause = (p) => {
   halted = p;
-  if (p) pause();
+  if (p) {
+    clearTimeout(nextT);
+    pause();
+  }
   hush();
 };
 Platform.onAudio = (a) => {
@@ -1644,6 +1654,10 @@ const today = () => {
 
 function start(n, mode = "stage") {
   demo = false;
+  if (mode === "stage") {
+    if (n !== help.n) help = { n, steps: 0 };
+    if (help.steps) toast("Extra kernel!");
+  }
   build(n, mode);
   screen = "play";
   ui.className = "";
@@ -1666,7 +1680,7 @@ function home() {
   save();
   show(
     "home",
-    `<div id="home"><div class="purse">${coin(S.coins)}</div><h1>Kernel<br>Riot</h1><div class="menu">${btn("go", S.stars[STAGES] ? "Play again" : "Play stage " + nextStage(), "big")}<div class="duo">${btn("map", svg(ICON.map) + "Stages", "red")}${btn("endless", S.stars[6] ? svg(ICON.endless) + "Endless" : "Endless: beat stage 6", "red", S.stars[6] ? "" : 'disabled style="font-size:15px"')}${btn("shop", svg(ICON.shop) + "Upgrades", "teal")}${btn("pans", svg(ICON.pans) + "Pans", "teal")}</div><div class="trio">${btn("daily", svg(ICON.daily, 19) + (S.day === today() ? "Gift" : "Gift!"), S.day === today() ? "pale" : "new")}${btn("ach", svg(ICON.ach, 19) + "Trophies", "pale")}${btn("opt", svg(ICON.opt, 19) + "Settings", "pale")}</div></div></div>`,
+    `<div id="home"><div class="purse">${coin(S.coins)}</div><h1>Kernel<br>Riot</h1><div class="menu">${btn("go", S.stars[STAGES] ? "Play again" : "Play stage " + nextStage(), "big")}<div class="duo">${btn("map", svg(ICON.map) + "Stages", "red")}${btn("endless", S.stars[3] ? svg(ICON.endless) + "Endless" : "Endless: beat stage 3", "red", S.stars[3] ? "" : 'disabled style="font-size:15px"')}${btn("shop", svg(ICON.shop) + "Upgrades", "teal")}${btn("pans", svg(ICON.pans) + "Pans", "teal")}</div><div class="trio">${btn("daily", svg(ICON.daily, 19) + (S.day === today() ? "Gift" : "Gift!"), S.day === today() ? "pale" : "new")}${btn("ach", svg(ICON.ach, 19) + "Trophies", "pale")}${btn("opt", svg(ICON.opt, 19) + "Settings", "pale")}</div></div></div>`,
     false,
   );
 }
@@ -1808,11 +1822,13 @@ function resume() {
   Platform.msg("level_resumed");
 }
 
-let watched = false;
+let watched = false,
+  nextT; // stage 1 moves on to stage 2 by itself
 function win() {
   const st = G.lost === 0 ? 3 : G.lost === 1 ? 2 : 1,
     first = !S.stars[G.n];
   watched = false;
+  help.steps = 0;
   let c = Math.round(
     (G.coins + st * 10 + (first ? 25 : 0)) * (1 + S.up.coin * 0.15),
   );
@@ -1826,6 +1842,8 @@ function win() {
     bits(AW / 2, H * 0.45, k, 40, 620);
   Platform.msg("level_completed", { world: world + 1, level: G.n });
   winCard();
+  clearTimeout(nextT);
+  if (G.n === 1) nextT = setTimeout(() => screen === "win" && start(2), 2500);
 }
 function winCard(x2) {
   const n = G.n,
@@ -1860,6 +1878,7 @@ function fail() {
       ),
     );
   }
+  if (!G.revived) help.steps = Math.min(2, help.steps + 1);
   const left = G.boss
       ? Math.ceil((G.boss.hp / G.boss.max) * 100)
       : Math.ceil((G.left / G.total) * 100),
@@ -1891,6 +1910,7 @@ const adAgain = (b) => {
 ui.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-a]");
   if (!b || b.disabled || Platform.busy) return;
+  clearTimeout(nextT);
   const a = b.dataset.a;
   Sound.wake();
   Sound.play("tick");
@@ -1904,11 +1924,8 @@ ui.addEventListener("click", async (e) => {
   else if (a === "opt") opts();
   else if (a === "home") home();
   else if (a === "resume") resume();
-  else if (a === "retry") {
-    if (screen === "fail" && !G.revived)
-      await Platform.ad("interstitial", "game_over");
-    start(G.n, G.mode);
-  } else if (/^s\d/.test(a)) start(+a.slice(1));
+  else if (a === "retry") start(G.n, G.mode);
+  else if (/^s\d/.test(a)) start(+a.slice(1));
   else if (/^k\d/.test(a)) {
     const i = +a.slice(1);
     if (!S.own.includes(i)) {
@@ -1957,7 +1974,7 @@ ui.addEventListener("click", async (e) => {
     $(".in").scrollTop = y;
   } else if (a === "next") {
     const n = G.n;
-    if (n >= 2 && !watched)
+    if (n >= 3 && !watched)
       await Platform.ad("interstitial", "stage_complete");
     n === STAGES ? home() : start(n + 1);
   } else if (a === "double") {
