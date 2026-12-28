@@ -54,7 +54,7 @@
         --dim2: rgba(20, 1, 6, 0.84);
         --iris: #1c0409;
       }
-      /* the default above is the Cinema theme; scenery for each theme is in themes.js */
+      /* the values above are the Cinema theme; scenery for each theme is in themes.js */
       [data-theme="neon"] {
         --red: #e0157f;
         --red2: #b00c66;
@@ -151,7 +151,7 @@
         margin: 0;
         overflow: hidden;
         overscroll-behavior: none;
-        background: #6d0f1f;
+        background: var(--iris);
         color: var(--ink);
         font:
           800 16px/1.4 NunitoX,
@@ -1249,7 +1249,7 @@
       }
     </style>
   </head>
-  <body>
+  <body data-theme="neon">
     <canvas id="c" aria-label="Kernel Riot game area"></canvas>
     <div id="hud">
       <div id="info">

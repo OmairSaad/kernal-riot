@@ -29,7 +29,7 @@ const DEF = {
   streak: 0,
   best: 0,
   tot: { blocks: 0, pops: 0, riots: 0, bosses: 0, peak: 0 },
-  opt: { sfx: 1, mus: 1, shake: calm ? 0 : 1, theme: 0 },
+  opt: { sfx: 1, mus: 1, shake: calm ? 0 : 1, theme: 1 }, // new players start in Neon arcade
 };
 let S = structuredClone(DEF);
 const save = () => Platform.save(S);
@@ -933,14 +933,8 @@ function sim(dt) {
     const d = (keys.r ? 1 : 0) - (keys.l ? 1 : 0);
     p.vx += (d * 760 - p.vx) * Math.min(1, dt * 16);
     p.x += p.vx * dt;
-    if (
-      G.n === 1 &&
-      G.mode === "stage" &&
-      G.stage === "aim" &&
-      !document.getElementById("loading-overlay") && // the portal's cover still hides the game
-      (G.wait += dt) >= 3
-    )
-      launch();
+    if (G.n === 1 && G.mode === "stage" && G.stage === "aim")
+      if ((G.wait += dt) >= 3) launch();
   }
   p.x = clamp(p.x, p.w / 2 + 10, AW - p.w / 2 - 10);
   if (G.bar) {
@@ -2039,7 +2033,5 @@ ui.addEventListener("click", async (e) => {
   frame(performance.now());
   Platform.progress(100);
   Platform.msg("game_ready");
-  // Newcomers land straight in stage 1; everyone else gets the menu.
-  if (Object.keys(S.stars).length) home();
-  else start(1);
+  home();
 })();
